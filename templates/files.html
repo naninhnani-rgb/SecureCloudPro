@@ -1,0 +1,57 @@
+{% extends "app_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}My Files{% endblock %}
+{% block heading %}My Files{% endblock %}
+{% block subheading %}{{ files|length }} encrypted file{{ '' if files|length == 1 else 's' }} &middot; {{ total|filesize }} stored{% endblock %}
+
+{% block content %}
+<section class="card">
+  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="upload">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="dropzone" data-dropzone>
+      <span class="dz-ico">{{ icon('upload-cloud', 34) }}</span>
+      <strong>Drag &amp; drop a file here, or click to browse</strong>
+      <small>Encrypted with AES-256-GCM before it is saved &middot; max 10 MB &middot; txt, pdf, images, Office, csv, zip</small>
+      <span class="dz-name" data-dz-name></span>
+      <input type="file" name="file" required>
+    </label>
+    <button class="btn lg" type="submit">{{ icon('lock', 16) }} Encrypt &amp; upload</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Your vault</h2>
+    <div class="search">{{ icon('search', 16) }}<input type="text" placeholder="Search files..." data-filter-input="#filesTable" aria-label="Search files"></div>
+  </div>
+  {% if files %}
+  {% set groups = {'pdf':'pdf','png':'img','jpg':'img','jpeg':'img','gif':'img','doc':'doc','docx':'doc','xls':'sheet','xlsx':'sheet','csv':'sheet','ppt':'slide','pptx':'slide','zip':'zip','txt':'txt','md':'txt'} %}
+  <div class="scroll">
+  <table id="filesTable">
+    <thead><tr><th>Name</th><th>Size</th><th>Uploaded</th><th>Protection</th><th class="r">Actions</th></tr></thead>
+    <tbody>
+    {% for f in files %}
+      {% set ext = f.original_name.rsplit('.', 1)[-1]|lower %}
+      <tr>
+        <td><div class="fname"><span class="ftype t-{{ groups.get(ext, 'txt') }}">{{ ext[:4] }}</span><div><strong>{{ f.original_name }}</strong><small>SHA-256 {{ f.sha256[:12] }}&hellip;</small></div></div></td>
+        <td>{{ f.size|filesize }}</td>
+        <td>{{ f.uploaded_at|ts }}</td>
+        <td><span class="badge ok">{{ icon('lock', 12) }} AES-256-GCM</span></td>
+        <td class="r actions">
+          <a class="btn small" href="{{ url_for('download', file_id=f.id) }}">{{ icon('download', 14) }} Download</a>
+          <a class="btn small ghost" href="{{ url_for('inspect', file_id=f.id) }}">{{ icon('eye', 14) }} Inspect</a>
+          <form method="post" action="{{ url_for('delete', file_id=f.id) }}" class="inline" data-confirm="Delete this file permanently?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn small danger" type="submit" aria-label="Delete">{{ icon('trash', 14) }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">{{ icon('folder', 40) }}<p><strong>Your vault is empty</strong></p><p class="muted">Upload your first file above. It will be encrypted before it touches the disk.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

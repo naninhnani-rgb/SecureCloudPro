@@ -1,0 +1,20 @@
+{% extends "auth_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Verify{% endblock %}
+{% block content %}
+<div class="stepper"><span class="dot done">{{ icon('check-circle', 14) }}</span><span class="bar done"></span><span class="dot active">2</span></div>
+<h1>Check your email</h1>
+<p class="muted">Step 2 of 2: we sent a 6-digit code to <strong>{{ email }}</strong>. It expires in 5 minutes and works once.</p>
+<form method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Verification code
+    <input class="otp" type="text" name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="------" autocomplete="one-time-code" required autofocus>
+  </label>
+  <button class="btn block lg" type="submit">Verify and sign in {{ icon('arrow-right', 18) }}</button>
+</form>
+<form method="post" action="{{ url_for('resend') }}" class="center">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <button class="linkbtn" type="submit">Didn't get it? Resend code</button>
+</form>
+<p class="muted center switch"><a href="{{ url_for('login') }}">{{ icon('arrow-left', 14) }} Back to sign in</a></p>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "app_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}System Activity{% endblock %}
+{% block heading %}System Activity Log{% endblock %}
+{% block subheading %}Latest events from all users.{% endblock %}
+{% block actions %}<a class="btn ghost" href="{{ url_for('admin_panel') }}">{{ icon('arrow-left', 16) }} Back to admin</a>{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-head">
+    <div class="chips" role="group" aria-label="Filter events">
+      <button class="chip active" type="button" data-filter="all">All</button>
+      <button class="chip" type="button" data-filter="auth">Sign-in</button>
+      <button class="chip" type="button" data-filter="files">Files</button>
+      <button class="chip" type="button" data-filter="alerts">Alerts</button>
+      <button class="chip" type="button" data-filter="admin">Admin</button>
+    </div>
+    <span class="muted">Latest {{ rows|length }} events</span>
+  </div>
+  <div class="scroll">
+  <table id="logTable">
+    <thead><tr><th>Time</th><th>User</th><th>Event</th><th>Detail</th><th>IP address</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set m = event_meta(r.event) %}
+      <tr data-cat="{{ m.cat }}" class="{{ 'warn' if m.tone == 'bad' }}">
+        <td class="nowrap">{{ r.ts|ts }}</td>
+        <td>{{ r.who or 'anonymous' }}</td>
+        <td><span class="ev {{ m.tone }}">{{ icon(m.icon, 14) }} {{ m.label }}</span> <code>{{ r.event }}</code>{% if r.simulated %} <span class="badge sim">SIMULATED</span>{% endif %}</td>
+        <td>{{ '(file name hidden from admins)' if r.event in ('upload', 'download', 'delete', 'upload_rejected') else r.detail }}</td>
+        <td>{{ r.ip }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No activity yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

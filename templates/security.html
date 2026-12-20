@@ -1,0 +1,91 @@
+{% extends "app_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Security Center{% endblock %}
+{% block heading %}Security Center{% endblock %}
+{% block subheading %}Behaviour analysis of your account over the last 24 hours.{% endblock %}
+
+{% block content %}
+{% if flagged %}
+<div class="banner bad">{{ icon('alert-triangle', 22) }}<div><strong>Suspicious activity detected</strong><small>{{ flagged }} time window{{ '' if flagged == 1 else 's' }} flagged. Details below.</small></div></div>
+{% else %}
+<div class="banner ok">{{ icon('shield', 22) }}<div><strong>All clear</strong><small>No unusual behaviour found in the last 24 hours.</small></div></div>
+{% endif %}
+
+<section class="card">
+  <div class="card-head">
+    <h2>Detector <span class="badge sim">DEMO</span></h2>
+    <div class="row">
+      <form method="post" action="{{ url_for('simulate') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn danger" type="submit">{{ icon('zap', 16) }} Simulate attack</button>
+      </form>
+      <form method="post" action="{{ url_for('clear_simulated') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn ghost" type="submit">Clear simulated events</button>
+      </form>
+    </div>
+  </div>
+  <p class="muted">Activity is grouped into {{ window_min }}-minute windows. A window is flagged by transparent rules
+  (failed sign-ins, security violations, download bursts) or by an Isolation Forest trained on a
+  <strong>synthetic</strong> baseline of normal behaviour. This is a demonstration detector, not a production IDS.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Window start</th><th>Events</th><th>Failed auth</th><th>Downloads</th><th>Uploads</th><th>Violations</th><th>Score</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for w in windows %}
+      <tr class="{{ 'warn' if w.flagged }}">
+        <td class="nowrap">{{ w.start|ts }}</td>
+        <td>{{ w.features.total }}</td><td>{{ w.features.failed_auth }}</td><td>{{ w.features.downloads }}</td>
+        <td>{{ w.features.uploads }}</td><td>{{ w.features.violations }}</td>
+        <td>{{ w.score }}</td>
+        <td>{% if w.flagged %}<span class="badge bad">&#9888; ANOMALY</span><small class="block-small">{{ w.reasons|join('; ') }}</small>{% else %}<span class="badge ok">Normal</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No activity in the last 24 hours.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Email security alerts {% if g.user.alerts_enabled %}<span class="badge ok">ON</span>{% else %}<span class="badge warn">OFF</span>{% endif %}</h2>
+    <form method="post" action="{{ url_for('toggle_alerts') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn ghost" type="submit">{{ icon('bell', 16) }} Turn {{ 'off' if g.user.alerts_enabled else 'on' }}</button>
+    </form>
+  </div>
+  <p class="muted">We email you when someone signs in, your account is locked, your password changes, someone tries to open
+  your files, a stored file fails its integrity check, or suspicious activity is detected. Critical alerts are always sent.</p>
+  {% if alerts %}
+  <ul class="timeline">
+    {% for a in alerts %}
+    <li class="{{ 'ok' if a.status == 'sent' else 'warn' }}">
+      <span class="t-ico">{{ icon('mail', 16) }}</span>
+      <div><strong>{{ a.subject }}</strong></div>
+      <span class="badge {{ 'ok' if a.status == 'sent' else 'warn' }}">{{ 'Emailed' if a.status == 'sent' else 'Recorded only' if a.status == 'failed' else 'Sending' }}</span>
+      <time>{{ a.ts|ts }}</time>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">No alerts yet.</p>{% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Detector validation <span class="badge sim">synthetic data</span></h2></div>
+  <p class="muted">Measured on freshly generated synthetic windows ({{ metrics._meta.normal_windows }} normal, {{ metrics._meta.attack_windows }} attack),
+  separate from the training data. These figures show the detector behaves as designed on simulated patterns. They are
+  <strong>not</strong> evidence of real-world accuracy.</p>
+  <div class="metric-grid">
+  {% for name, m in metrics.items() if name != '_meta' %}
+    <div class="metric">
+      <h3>{{ name }}</h3>
+      <div class="m-row"><span>Precision</span><strong>{{ m.precision }}</strong></div>
+      <div class="m-row"><span>Recall</span><strong>{{ m.recall }}</strong></div>
+      <div class="m-row"><span>False-positive rate</span><strong>{{ m.false_positive_rate }}</strong></div>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

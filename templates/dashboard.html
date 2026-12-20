@@ -1,0 +1,94 @@
+{% extends "app_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Overview{% endblock %}
+{% block heading %}{{ greeting }}, {{ name }}{% endblock %}
+{% block subheading %}Here is the security overview of your encrypted vault.{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('files_page') }}">{{ icon('upload-cloud', 16) }} Upload a file</a>{% endblock %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat">
+    <span class="stat-ico blue">{{ icon('folder', 20) }}</span>
+    <div><div class="stat-val">{{ file_count }}</div><div class="stat-lbl">Encrypted files</div></div>
+  </div>
+  <div class="stat">
+    <span class="stat-ico violet">{{ icon('hard-drive', 20) }}</span>
+    <div><div class="stat-val">{{ total|filesize }}</div><div class="stat-lbl">Stored (original size)</div></div>
+  </div>
+  <div class="stat">
+    <span class="stat-ico teal">{{ icon('activity', 20) }}</span>
+    <div><div class="stat-val">{{ events_24h }}</div><div class="stat-lbl">Events in last 24 h</div></div>
+  </div>
+  <div class="stat {{ 'alert' if threats_24h or flagged }}">
+    <span class="stat-ico {{ 'red' if threats_24h or flagged else 'green' }}">{{ icon('alert-triangle' if threats_24h or flagged else 'shield', 20) }}</span>
+    <div>
+      <div class="stat-val">{{ 'Review' if threats_24h or flagged else 'Secure' }}</div>
+      <div class="stat-lbl">{{ threats_24h }} security alert{{ '' if threats_24h == 1 else 's' }} in 24 h</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head">
+      <h2>Activity &mdash; last 7 days</h2>
+      <div class="legend"><span><i class="sw ok"></i>Normal</span><span><i class="sw bad"></i>Security alerts</span></div>
+    </div>
+    {% if week_total %}
+    <svg class="chart" viewBox="0 0 560 160" role="img" aria-label="Activity over the last 7 days">
+      <line class="grid" x1="20" y1="130" x2="545" y2="130"/>
+      <line class="grid" x1="20" y1="80" x2="545" y2="80"/>
+      <line class="grid" x1="20" y1="30" x2="545" y2="30"/>
+      {% for b in chart %}
+        {% if b.ok_h > 0 %}<rect class="bar-ok" x="{{ b.x }}" y="{{ b.ok_y }}" width="44" height="{{ b.ok_h }}" rx="5"/>{% endif %}
+        {% if b.bad_h > 0 %}<rect class="bar-bad" x="{{ b.x }}" y="{{ b.bad_y }}" width="44" height="{{ b.bad_h }}" rx="5"/>{% endif %}
+        {% if b.total %}<text class="val" x="{{ b.x + 22 }}" y="{{ b.label_y }}" text-anchor="middle">{{ b.total }}</text>{% endif %}
+        <text class="ax" x="{{ b.x + 22 }}" y="150" text-anchor="middle">{{ b.label }}</text>
+      {% endfor %}
+    </svg>
+    {% else %}<p class="muted empty">No activity yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Security posture</h2><span class="badge ok">Protected</span></div>
+    <ul class="checks">
+      <li>{{ icon('check-circle', 18) }}<div><strong>Encrypted at rest</strong><small>AES-256-GCM, fresh nonce for every file</small></div></li>
+      <li>{{ icon('check-circle', 18) }}<div><strong>Per-file keys</strong><small>Data keys are wrapped by a master key</small></div></li>
+      <li>{{ icon('check-circle', 18) }}<div><strong>Two-step sign-in</strong><small>Email OTP: single-use, 5-minute expiry</small></div></li>
+      <li>{{ icon('check-circle', 18) }}<div><strong>Tamper detection</strong><small>Authenticated encryption rejects changes</small></div></li>
+      <li>{{ icon('check-circle', 18) }}<div><strong>Brute-force defence</strong><small>Lockout after 5 failed sign-ins</small></div></li>
+    </ul>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Recent activity</h2><a class="link" href="{{ url_for('activity') }}">View all {{ icon('arrow-right', 14) }}</a></div>
+    {% if recent %}
+    <ul class="timeline">
+      {% for r in recent %}{% set m = event_meta(r.event) %}
+      <li class="{{ m.tone }}">
+        <span class="t-ico">{{ icon(m.icon, 16) }}</span>
+        <div><strong>{{ m.label }}</strong><small>{{ r.detail or '' }}</small></div>
+        <time>{{ r.ts|ts }}</time>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted empty">Nothing yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Account</h2></div>
+    <dl class="kv">
+      <dt>Signed in as</dt><dd>{{ g.user.email }}</dd>
+      <dt>Previous sign-in</dt><dd>{{ last_login|ts if last_login else 'This is your first sign-in' }}</dd>
+      <dt>Verification</dt><dd><span class="badge ok">Email OTP enabled</span></dd>
+      <dt>Anomaly detector</dt><dd>{% if flagged %}<span class="badge bad">{{ flagged }} flagged window{{ '' if flagged == 1 else 's' }}</span>{% else %}<span class="badge ok">No anomalies</span>{% endif %}</dd>
+    </dl>
+    <div class="quick">
+      <a class="btn" href="{{ url_for('files_page') }}">{{ icon('upload-cloud', 16) }} My files</a>
+      <a class="btn ghost" href="{{ url_for('security') }}">{{ icon('shield', 16) }} Security center</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

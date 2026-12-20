@@ -1,0 +1,15 @@
+{% extends "auth_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<h1>Reset your password</h1>
+<p class="muted">Enter your account email. If it is registered, we will email you a 6-digit reset code.</p>
+<form method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Email address
+    <input type="email" name="email" placeholder="you@example.com" required autofocus>
+  </label>
+  <button class="btn block lg" type="submit">Send reset code {{ icon('mail', 18) }}</button>
+</form>
+<p class="muted center switch"><a href="{{ url_for('login') }}">{{ icon('arrow-left', 14) }} Back to sign in</a></p>
+{% endblock %}

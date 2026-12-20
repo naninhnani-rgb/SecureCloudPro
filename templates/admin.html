@@ -1,0 +1,73 @@
+{% extends "app_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Admin Panel{% endblock %}
+{% block heading %}Admin Panel{% endblock %}
+{% block subheading %}System-wide view of users and security events.{% endblock %}
+{% block actions %}<a class="btn ghost" href="{{ url_for('admin_logs') }}">{{ icon('activity', 16) }} System activity log</a>{% endblock %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat"><span class="stat-ico blue">{{ icon('users', 20) }}</span>
+    <div><div class="stat-val">{{ stats.users }}</div><div class="stat-lbl">Registered users{% if stats.disabled %} &middot; {{ stats.disabled }} locked/disabled{% endif %}</div></div></div>
+  <div class="stat"><span class="stat-ico violet">{{ icon('hard-drive', 20) }}</span>
+    <div><div class="stat-val">{{ stats.files }}</div><div class="stat-lbl">Encrypted files &middot; {{ stats.bytes|filesize }}</div></div></div>
+  <div class="stat {{ 'alert' if stats.bad }}"><span class="stat-ico {{ 'red' if stats.bad else 'green' }}">{{ icon('alert-triangle', 20) }}</span>
+    <div><div class="stat-val">{{ stats.bad }}</div><div class="stat-lbl">Security events in 24 h</div></div></div>
+  <div class="stat"><span class="stat-ico teal">{{ icon('mail', 20) }}</span>
+    <div><div class="stat-val">{{ stats.alerts }}</div><div class="stat-lbl">Alert emails in 24 h</div></div></div>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Users</h2><span class="muted">Admins see account metadata only. File names and contents are never visible.</span></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>User</th><th>Status</th><th>Files</th><th>Storage</th><th>Last sign-in</th><th>Events 24h</th><th>Alerts 24h</th><th>Detector</th><th class="r">Actions</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr class="{{ 'warn' if u.flagged or u.status != 'Active' }}">
+        <td><strong>{{ u.email }}</strong>{% if u.role == 'admin' %} <span class="badge">ADMIN</span>{% endif %}{% if u.id == g.user.id %} <span class="badge sim">YOU</span>{% endif %}</td>
+        <td>{% if u.status == 'Active' %}<span class="badge ok">Active</span>{% elif u.status == 'Locked' %}<span class="badge warn">Locked</span>{% else %}<span class="badge bad">Disabled</span>{% endif %}</td>
+        <td>{{ u.files }}</td>
+        <td>{{ u.bytes|filesize }}</td>
+        <td class="nowrap">{{ u.last_login|ts if u.last_login else 'Never' }}</td>
+        <td>{{ u.events_24h }}</td>
+        <td>{% if u.bad_24h %}<span class="badge bad">{{ u.bad_24h }}</span>{% else %}0{% endif %}</td>
+        <td>{% if u.flagged %}<span class="badge bad">&#9888; {{ u.flagged }} flagged</span>{% else %}<span class="badge ok">Normal</span>{% endif %}</td>
+        <td class="r actions">
+          {% if u.status == 'Locked' %}
+          <form method="post" action="{{ url_for('admin_unlock', uid=u.id) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn small ghost" type="submit">{{ icon('unlock', 14) }} Unlock</button>
+          </form>
+          {% endif %}
+          {% if u.role != 'admin' %}
+          <form method="post" action="{{ url_for('admin_toggle', uid=u.id) }}" class="inline" data-confirm="{{ 'Re-enable' if u.disabled else 'Disable' }} {{ u.email }}?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            {% if u.disabled %}<button class="btn small" type="submit">{{ icon('check-circle', 14) }} Enable</button>
+            {% else %}<button class="btn small danger" type="submit">{{ icon('ban', 14) }} Disable</button>{% endif %}
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Recent security alerts sent</h2></div>
+  {% if alerts %}
+  <ul class="timeline">
+    {% for a in alerts %}
+    <li class="{{ 'ok' if a.status == 'sent' else 'warn' }}">
+      <span class="t-ico">{{ icon('mail', 16) }}</span>
+      <div><strong>{{ a.subject }}</strong><small>to {{ a.email }}</small></div>
+      <span class="badge {{ 'ok' if a.status == 'sent' else 'warn' }}">{{ 'Emailed' if a.status == 'sent' else 'Recorded only' if a.status == 'failed' else 'Sending' }}</span>
+      <time>{{ a.ts|ts }}</time>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted empty">No alerts yet.</p>{% endif %}
+</section>
+{% endblock %}

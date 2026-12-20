@@ -1,0 +1,25 @@
+{% extends "auth_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<h1>Create your vault</h1>
+<p class="muted">Register to start storing files with end-to-end protection at rest.</p>
+<form method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Email address
+    <input type="email" name="email" value="{{ email }}" placeholder="you@example.com" required autofocus>
+  </label>
+  <label>Password
+    <div class="pw">
+      <input type="password" name="password" minlength="8" placeholder="At least 8 characters" required>
+      <button type="button" class="pw-toggle" aria-label="Show or hide password">{{ icon('eye', 16) }}</button>
+    </div>
+    <small class="hint">Minimum 8 characters with at least one letter and one digit.</small>
+  </label>
+  <label>Confirm password
+    <input type="password" name="confirm" placeholder="Repeat password" required>
+  </label>
+  <button class="btn block lg" type="submit">Create account {{ icon('arrow-right', 18) }}</button>
+</form>
+<p class="muted center switch">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+{% endblock %}

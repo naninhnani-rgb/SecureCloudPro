@@ -1,0 +1,10 @@
+{% extends "auth_base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<div class="center">
+  <p class="big-code">{{ code }}</p>
+  <h1>{{ message }}</h1>
+  {% if detail %}<p class="muted">{{ detail }}</p>{% endif %}
+  <a class="btn lg" href="{{ url_for('index') }}">Go to home</a>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+.env
+*.key
+*.db
+*.sqlite
+*.sqlite3
+instance/
+uploads/
+storage/
+encrypted_files/
+.vscode/
+.idea/
+Thumbs.db

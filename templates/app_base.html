@@ -1,0 +1,58 @@
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SecureCloud Pro{% endblock %} &middot; SecureCloud Pro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="app">
+{% set ep = request.endpoint %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="logo" href="{{ url_for('dashboard') }}">
+      <span class="logo-mark">{{ icon('shield', 20) }}</span>
+      <span>SecureCloud <b>Pro</b></span>
+    </a>
+    <nav class="nav">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">{{ icon('home') }}<span>Overview</span></a>
+      <a href="{{ url_for('files_page') }}" class="{{ 'active' if ep in ('files_page', 'inspect') }}">{{ icon('folder') }}<span>My Files</span></a>
+      <a href="{{ url_for('activity') }}" class="{{ 'active' if ep == 'activity' }}">{{ icon('activity') }}<span>Activity Log</span></a>
+      <a href="{{ url_for('security') }}" class="{{ 'active' if ep == 'security' }}">{{ icon('shield') }}<span>Security Center</span></a>
+      {% if g.user.role == 'admin' %}
+      <a href="{{ url_for('admin_panel') }}" class="{{ 'active' if ep in ('admin_panel', 'admin_logs') }}">{{ icon('users') }}<span>Admin Panel</span></a>
+      {% endif %}
+    </nav>
+    <div class="side-foot">
+      <div class="user">
+        <div class="avatar">{{ g.user.email[0]|upper }}</div>
+        <div class="u-meta"><strong>{{ g.user.email.split('@')[0] }}</strong><small>{{ g.user.email }}</small></div>
+      </div>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn ghost block" type="submit">{{ icon('log-out', 16) }} Sign out</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <p class="sub">{% block subheading %}{% endblock %}</p>
+      </div>
+      <div class="head-actions">{% block actions %}{% endblock %}</div>
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+    <footer class="foot">SecureCloud Pro &middot; AES-256-GCM encryption &middot; college project demo</footer>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

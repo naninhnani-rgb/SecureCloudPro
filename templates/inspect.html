@@ -1,0 +1,61 @@
+{% extends "app_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Inspect file{% endblock %}
+{% block heading %}Inspect: {{ f.original_name }}{% endblock %}
+{% block subheading %}See exactly what is stored on the server for this file.{% endblock %}
+{% block actions %}<a class="btn ghost" href="{{ url_for('files_page') }}">{{ icon('arrow-left', 16) }} Back to files</a>{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>How this file is protected</h2>
+  <div class="pipeline">
+    <div class="p-box"><span class="p-ico">{{ icon('file', 22) }}</span><strong>Your file</strong><small>{{ f.size }} bytes</small></div>
+    <div class="p-arrow">{{ icon('arrow-right', 20) }}</div>
+    <div class="p-box accent"><span class="p-ico">{{ icon('lock', 22) }}</span><strong>AES-256-GCM</strong><small>random file key + nonce</small></div>
+    <div class="p-arrow">{{ icon('arrow-right', 20) }}</div>
+    <div class="p-box"><span class="p-ico">{{ icon('hard-drive', 22) }}</span><strong>Ciphertext on disk</strong><small>{{ blob_size }} bytes</small></div>
+  </div>
+  <p class="muted center">The random file key is itself encrypted ("wrapped") with the server's master key and kept in the database.</p>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Stored details</h2>
+    <dl class="kv">
+      <dt>Stored as</dt><dd><code>{{ f.stored_name }}</code></dd>
+      <dt>Original size</dt><dd>{{ f.size }} bytes</dd>
+      <dt>Size on disk</dt><dd>{{ blob_size }} bytes (12 nonce + data + 16 tag)</dd>
+      <dt>Nonce</dt><dd><code>{{ nonce }}</code></dd>
+      <dt>Wrapped key</dt><dd>{{ wrapped_len }} bytes in database</dd>
+      <dt>SHA-256 of original</dt><dd><code>{{ f.sha256 }}</code></dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>First 64 bytes on disk</h2>
+    <p class="muted">What an attacker with access to the server would see:</p>
+    <pre class="hex">{{ hexdump }}</pre>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Live integrity test</h2>
+    <form method="post" action="{{ url_for('tamper_test', file_id=f.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">{{ icon('shield', 16) }} Run tamper tests</button>
+    </form>
+  </div>
+  <p class="muted">Runs on in-memory copies. The stored file is never modified.</p>
+  {% if results %}
+  <ul class="results">
+    {% for name, ok in results %}
+      <li class="{{ 'pass' if ok else 'fail' }}">
+        {{ icon('check-circle' if ok else 'alert-triangle', 20) }}
+        <span>{{ name }}</span>
+        <strong>{% if ok %}{{ 'Decrypts correctly' if name.startswith('Control') else 'Rejected by AES-GCM' }}{% else %}UNEXPECTED{% endif %}</strong>
+      </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}
